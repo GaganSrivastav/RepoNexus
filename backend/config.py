@@ -13,6 +13,30 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 
+def _configure_local_e_drive_caches() -> None:
+    """Keep local Windows ML caches and temp files on E: when available."""
+    if os.name != "nt":
+        return
+    if os.environ.get("RENDER") or os.environ.get("FLASK_ENV", "").lower() == "production":
+        return
+
+    cache_root = Path("E:/RepoNexusCache")
+    if not cache_root.is_dir():
+        return
+
+    os.environ.setdefault("HF_HOME", str(cache_root / "huggingface"))
+    os.environ.setdefault("SENTENCE_TRANSFORMERS_HOME", str(cache_root / "huggingface"))
+    os.environ.setdefault("TORCH_HOME", str(cache_root / "torch"))
+    os.environ.setdefault("PIP_CACHE_DIR", str(cache_root / "pip"))
+    if os.environ.get("TEMP", "").upper().startswith("C:"):
+        os.environ["TEMP"] = str(cache_root / "tmp")
+    if os.environ.get("TMP", "").upper().startswith("C:"):
+        os.environ["TMP"] = str(cache_root / "tmp")
+
+
+_configure_local_e_drive_caches()
+
+
 def _normalize_database_url(raw_url: str) -> str:
     """Normalize legacy postgres:// URIs to postgresql:// for psycopg compatibility."""
     if raw_url.startswith("postgres://"):
