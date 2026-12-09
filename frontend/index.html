@@ -1,0 +1,768 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="RepoNexus — AI-powered GitHub Repository Understanding and Code Intelligence Platform."
+  />
+  <title>RepoNexus — Code Intelligence Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Subtle Floating Ambient Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--primary"></div>
+    <div class="ambient-orb ambient-orb--secondary"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div id="app-shell" class="app-shell">
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar__header">
+        <a href="#dashboard" class="brand" data-nav-link="dashboard" aria-label="RepoNexus Home">
+          <div class="brand__logo" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="24" height="24" rx="7" stroke="currentColor" stroke-width="1.75" />
+              <circle cx="9.5" cy="9.5" r="2.2" fill="#36D6A0" />
+              <circle cx="18.5" cy="9.5" r="2.2" fill="#B6F09C" />
+              <circle cx="14" cy="18.5" r="2.4" fill="#36D6A0" />
+              <path d="M11.3 10.6L14 16.2M16.7 10.6L14 16.2M11.7 9.5H16.3" stroke="#E8EFEA" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand__text">
+            <span class="brand__name">RepoNexus</span>
+            <span class="brand__tag">Code Intelligence</span>
+          </div>
+        </a>
+
+        <button
+          id="sidebar-collapse-btn"
+          class="icon-btn sidebar__collapse-btn"
+          type="button"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          title="Toggle sidebar width"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar__nav" aria-label="Workspace sections">
+        <div id="nav-active-indicator" class="nav-active-indicator" aria-hidden="true"></div>
+
+        <p class="sidebar__group-label">Workspace</p>
+        <ul class="nav-list" role="list">
+          <li>
+            <button type="button" class="nav-item is-active" data-section="dashboard" aria-current="page">
+              <span class="nav-item__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </span>
+              <span class="nav-item__label">Dashboard</span>
+            </button>
+          </li>
+
+          <li>
+            <button type="button" class="nav-item" data-section="analysis">
+              <span class="nav-item__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+              </span>
+              <span class="nav-item__label">Repository Analysis</span>
+            </button>
+          </li>
+
+          <li>
+            <button type="button" class="nav-item" data-section="explorer">
+              <span class="nav-item__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+              <span class="nav-item__label">Code Explorer</span>
+            </button>
+          </li>
+
+          <li>
+            <button type="button" class="nav-item" data-section="history">
+              <span class="nav-item__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="nav-item__label">Chat History</span>
+              <span id="history-count-badge" class="nav-item__badge">2</span>
+            </button>
+          </li>
+        </ul>
+
+        <p class="sidebar__group-label">System</p>
+        <ul class="nav-list" role="list">
+          <li>
+            <button type="button" class="nav-item" data-section="settings">
+              <span class="nav-item__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+              </span>
+              <span class="nav-item__label">Settings</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="demo-status-pill" title="Current workspace data source">
+          <span class="status-dot status-dot--pulse" aria-hidden="true"></span>
+          <div class="demo-status-pill__text">
+            <strong id="sidebar-mode-title">Demo UI Mode</strong>
+            <span id="sidebar-mode-subtitle">Sample Data Loaded</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button
+            id="mobile-menu-btn"
+            class="icon-btn topbar__menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <div class="topbar__breadcrumb">
+            <span id="topbar-env-badge" class="topbar__env-badge">Demo Mode</span>
+            <h1 id="topbar-section-title" class="topbar__title">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="topbar__right">
+          <div class="active-repo-chip" id="topbar-repo-chip" title="Currently loaded sample context">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="6" y1="3" x2="6" y2="15"></line>
+              <circle cx="18" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <path d="M18 9a9 9 0 0 1-9 9"></path>
+            </svg>
+            <span id="topbar-repo-name">Sample: acme/reponexus-demo</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+
+        <!-- =========================================================
+             SECTION 1: MAIN DASHBOARD
+             ========================================================= -->
+        <section id="section-dashboard" class="view-section is-active" aria-labelledby="dashboard-heading">
+
+          <div class="hero-card card-animated" style="--stagger: 0;">
+            <div class="hero-card__accent-line" aria-hidden="true"></div>
+
+            <div class="hero-card__header">
+              <div class="hero-badge">
+                <span class="hero-badge__spark" aria-hidden="true"></span>
+                <span id="hero-badge-text">GitHub Code Intelligence • Tree-sitter AST • pgvector RAG</span>
+              </div>
+
+              <h2 id="dashboard-heading" class="hero-card__title">
+                Understand any codebase with <span class="text-gradient">structured intelligence</span>
+              </h2>
+
+              <p id="hero-subtitle" class="hero-card__subtitle">
+                RepoNexus fetches public GitHub repositories, maps directory architecture, parses
+                classes, functions, and cross-file dependencies with Tree-sitter, generates
+                semantic embeddings, and stores searchable code context in PostgreSQL using pgvector.
+                Enter a repository URL below to run live analysis.
+              </p>
+            </div>
+
+            <!-- URL Validation & Analyze Form -->
+            <form id="repo-analyze-form" class="analyze-form" novalidate>
+              <label for="repo-url-input" class="sr-only">GitHub Repository URL</label>
+
+              <div class="analyze-form__row">
+                <div class="input-wrapper" id="repo-input-wrapper">
+                  <span class="input-wrapper__icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                    </svg>
+                  </span>
+
+                  <input
+                    id="repo-url-input"
+                    class="url-input"
+                    type="url"
+                    name="repoUrl"
+                    placeholder="https://github.com/owner/repository"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-describedby="repo-url-feedback"
+                  />
+
+                  <button
+                    type="button"
+                    id="clear-url-btn"
+                    class="input-clear-btn"
+                    aria-label="Clear repository URL"
+                    hidden
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                <button id="analyze-repo-btn" class="btn btn--primary" type="submit">
+                  <span class="btn__spinner" aria-hidden="true"></span>
+                  <span class="btn__label">Analyze Repository</span>
+                  <svg class="btn__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="analyze-form__meta">
+                <p id="repo-url-feedback" class="form-feedback" role="status" aria-live="polite">
+                  Enter any public GitHub URL (<code>https://github.com/owner/repo</code>) to analyze using Flask, GitHub API, and Tree-sitter.
+                </p>
+
+                <div class="sample-url-presets">
+                  <span class="presets-label">Try public repo:</span>
+                  <button type="button" class="preset-chip" data-sample-url="https://github.com/pallets/flask">
+                    pallets/flask
+                  </button>
+                  <button type="button" class="preset-chip" data-sample-url="https://github.com/octocat/Hello-World">
+                    octocat/Hello-World
+                  </button>
+                  <button type="button" id="reset-demo-btn" class="preset-chip preset-chip--demo" title="Restore separate frontend demo sample view">
+                    Demo Mode
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Supported Languages + Analysis Intro -->
+            <div class="hero-footer">
+              <div class="languages-bar" aria-label="Supported programming languages">
+                <span class="languages-bar__label">Supported Languages</span>
+                <ul class="lang-pills" role="list">
+                  <li class="lang-pill"><span class="lang-dot lang-dot--python" aria-hidden="true"></span>Python</li>
+                  <li class="lang-pill"><span class="lang-dot lang-dot--c" aria-hidden="true"></span>C</li>
+                  <li class="lang-pill"><span class="lang-dot lang-dot--cpp" aria-hidden="true"></span>C++</li>
+                  <li class="lang-pill"><span class="lang-dot lang-dot--java" aria-hidden="true"></span>Java</li>
+                  <li class="lang-pill"><span class="lang-dot lang-dot--js" aria-hidden="true"></span>JavaScript</li>
+                </ul>
+              </div>
+
+              <div class="pipeline-intro" aria-label="Repository analysis workflow preview">
+                <div class="pipeline-step">
+                  <span class="pipeline-step__num">01</span>
+                  <div>
+                    <strong>Structure Scan</strong>
+                    <p>Maps directories, entry points, and build files.</p>
+                  </div>
+                </div>
+
+                <div class="pipeline-step">
+                  <span class="pipeline-step__num">02</span>
+                  <div>
+                    <strong>Symbol Indexing</strong>
+                    <p>Extracts AST-level classes, functions, and dependencies across 5 languages.</p>
+                  </div>
+                </div>
+
+                <div class="pipeline-step">
+                  <span class="pipeline-step__num">03</span>
+                  <div>
+                    <strong>Semantic Search &amp; Q&amp;A</strong>
+                    <p>Stores code embeddings in PostgreSQL and retrieves relevant context for AI answers.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- REPOSITORY OVERVIEW -->
+          <div class="section-block">
+            <div class="section-heading-row">
+              <div>
+                <h3 class="section-title">Repository Overview</h3>
+                <p id="overview-subtitle" class="section-subtitle">
+                  Placeholder preview cards illustrating repository metadata and structure.
+                </p>
+              </div>
+
+              <span id="overview-data-badge" class="sample-data-badge">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span id="overview-data-badge-text">Clearly Labelled Sample Data</span>
+              </span>
+            </div>
+
+            <div id="overview-grid" class="overview-grid">
+
+              <article class="stat-card card-animated" style="--stagger: 1;">
+                <div class="stat-card__top">
+                  <span class="stat-card__label">Repository Name</span>
+                  <span id="ov-chip-repo" class="chip-sample">Sample</span>
+                </div>
+                <div class="stat-card__body">
+                  <p id="ov-repo-name" class="stat-card__value stat-card__value--mono">acme/reponexus-demo</p>
+                  <p id="ov-repo-note" class="stat-card__hint">Placeholder repository identifier</p>
+                </div>
+                <div class="skeleton-overlay" aria-hidden="true">
+                  <div class="skeleton-line skeleton-line--lg"></div>
+                  <div class="skeleton-line skeleton-line--sm"></div>
+                </div>
+              </article>
+
+              <article class="stat-card card-animated" style="--stagger: 2;">
+                <div class="stat-card__top">
+                  <span class="stat-card__label">Primary Language</span>
+                  <span id="ov-chip-lang" class="chip-sample">Sample</span>
+                </div>
+                <div class="stat-card__body">
+                  <p id="ov-language" class="stat-card__value">
+                    <span class="lang-dot lang-dot--python" aria-hidden="true"></span>
+                    <span>Python</span>
+                  </p>
+                  <p id="ov-language-note" class="stat-card__hint">Sample language detection result</p>
+                </div>
+                <div class="skeleton-overlay" aria-hidden="true">
+                  <div class="skeleton-line skeleton-line--md"></div>
+                  <div class="skeleton-line skeleton-line--sm"></div>
+                </div>
+              </article>
+
+              <article class="stat-card card-animated" style="--stagger: 3;">
+                <div class="stat-card__top">
+                  <span class="stat-card__label">Number of Files</span>
+                  <span id="ov-chip-files" class="chip-sample">Sample</span>
+                </div>
+                <div class="stat-card__body">
+                  <p id="ov-file-count" class="stat-card__value">42 files</p>
+                  <p id="ov-file-note" class="stat-card__hint">Mock file count for layout preview</p>
+                </div>
+                <div class="skeleton-overlay" aria-hidden="true">
+                  <div class="skeleton-line skeleton-line--md"></div>
+                  <div class="skeleton-line skeleton-line--sm"></div>
+                </div>
+              </article>
+
+              <article class="stat-card card-animated" style="--stagger: 4;">
+                <div class="stat-card__top">
+                  <span class="stat-card__label">Analysis Status</span>
+                  <span id="ov-chip-status" class="chip-sample">Demo</span>
+                </div>
+                <div class="stat-card__body">
+                  <div id="ov-status-wrap" class="status-badge status-badge--ready">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="ov-status-text">Sample Loaded</span>
+                  </div>
+                  <p id="ov-status-note" class="stat-card__hint">Submit a GitHub URL above for live analysis</p>
+                </div>
+                <div class="skeleton-overlay" aria-hidden="true">
+                  <div class="skeleton-line skeleton-line--md"></div>
+                  <div class="skeleton-line skeleton-line--sm"></div>
+                </div>
+              </article>
+
+              <article class="stat-card stat-card--wide card-animated" style="--stagger: 5;">
+                <div class="stat-card__top">
+                  <span id="ov-tree-label" class="stat-card__label">Repository Structure (Sample Tree)</span>
+                  <button type="button" class="link-btn" data-jump-section="explorer">
+                    Open in Code Explorer &rarr;
+                  </button>
+                </div>
+                <div class="stat-card__body">
+                  <pre id="ov-structure-tree" class="tree-preview"><code><span class="tree-root" id="ov-tree-root">reponexus-demo/</span>  <span class="tree-comment"># Sample placeholder structure</span>
+├── backend/
+│   ├── app.py          <span class="tree-comment"># Flask entry point</span>
+│   └── routes.py       <span class="tree-comment"># Sample API module</span>
+├── core/
+│   ├── analyzer.py     <span class="tree-comment"># Sample AST parser</span>
+│   └── chunker.py      <span class="tree-comment"># Sample code splitter</span>
+├── frontend/
+│   └── index.html
+└── README.md</code></pre>
+                </div>
+                <div class="skeleton-overlay" aria-hidden="true">
+                  <div class="skeleton-line skeleton-line--lg"></div>
+                  <div class="skeleton-line skeleton-line--md"></div>
+                  <div class="skeleton-line skeleton-line--lg"></div>
+                </div>
+              </article>
+
+            </div>
+          </div>
+
+          <!-- CODE INTELLIGENCE CHAT -->
+          <div class="section-block">
+            <div class="section-heading-row">
+              <div>
+                <h3 class="section-title">Code Intelligence Chat</h3>
+                <p class="section-subtitle">
+                  Ask questions about repository architecture using retrieved code context and an AI language model.
+                </p>
+              </div>
+
+              <span id="chat-mode-banner" class="demo-mode-banner">
+                <span class="demo-mode-banner__dot" aria-hidden="true"></span>
+                <span id="chat-mode-banner-text">Demo Mode — No Live Repository Loaded</span>
+              </span>
+            </div>
+
+            <div class="chat-panel card-animated" style="--stagger: 6;">
+              <div class="chat-panel__header">
+                <div class="chat-panel__identity">
+                  <span class="chat-avatar chat-avatar--ai" aria-hidden="true">RN</span>
+                  <div>
+                    <strong class="chat-panel__name">RepoNexus Assistant</strong>
+                    <span id="chat-context-label" class="chat-panel__meta">
+                      Demo Context: Sample Repository • No live repository indexed
+                    </span>
+                  </div>
+                </div>
+
+                <button id="clear-chat-btn" class="btn btn--ghost btn--sm" type="button">
+                  Reset Demo Chat
+                </button>
+              </div>
+
+              <div class="chat-suggestions" aria-label="Suggested questions">
+                <span class="chat-suggestions__label">Suggested:</span>
+                <div class="suggestion-chips">
+                  <button type="button" class="suggestion-chip" data-question="Explain this project">
+                    Explain this project
+                  </button>
+                  <button type="button" class="suggestion-chip" data-question="Where is authentication implemented?">
+                    Where is authentication implemented?
+                  </button>
+                  <button type="button" class="suggestion-chip" data-question="Explain the backend architecture">
+                    Explain the backend architecture
+                  </button>
+                  <button type="button" class="suggestion-chip" data-question="Which files handle database operations?">
+                    Which files handle database operations?
+                  </button>
+                </div>
+              </div>
+
+              <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
+                <!-- Populated by script.js -->
+              </div>
+
+              <form id="chat-form" class="chat-composer" novalidate>
+                <label for="chat-input" class="sr-only">Ask a question about the repository</label>
+                <div class="chat-input-box">
+                  <input
+                    id="chat-input"
+                    class="chat-input"
+                    type="text"
+                    placeholder="Ask about files, architecture, or modules..."
+                    autocomplete="off"
+                  />
+                  <button id="chat-send-btn" class="btn btn--primary btn--send" type="submit" disabled>
+                    <span>Send</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                  </button>
+                </div>
+                <p id="chat-disclaimer-text" class="chat-disclaimer">
+                  Demo Mode active. Analyze a public GitHub repository to enable semantic code retrieval using PostgreSQL + pgvector and AI-powered RAG chat.
+                </p>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 2: REPOSITORY ANALYSIS
+             ========================================================= -->
+        <section id="section-analysis" class="view-section" aria-labelledby="analysis-heading" hidden>
+          <div class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <span id="analysis-mode-badge" class="sample-data-badge">Sample Preview • No Live Metrics</span>
+                <h2 id="analysis-heading" class="panel-card__title">Repository Analysis Pipeline</h2>
+                <p id="analysis-desc" class="panel-card__desc">
+                  Displays supported language composition, Tree-sitter AST symbol extraction,
+                  entry points, cross-file dependencies, and semantic code indexing for the active repository.
+                </p>
+              </div>
+              <button type="button" class="btn btn--secondary" data-jump-section="dashboard">
+                Analyze Another URL
+              </button>
+            </div>
+
+            <div class="analysis-grid">
+              <div class="subpanel">
+                <h3 class="subpanel__title">Supported Language Breakdown</h3>
+                <p id="analysis-lang-note" class="subpanel__note">Illustrative distribution (placeholder values)</p>
+                <div id="analysis-lang-bars" class="lang-bars">
+                  <div class="lang-bar-item">
+                    <div class="lang-bar-item__label"><span>Python</span><span>58% (Sample)</span></div>
+                    <div class="progress-track"><div class="progress-fill progress-fill--emerald" style="width: 58%"></div></div>
+                  </div>
+                  <div class="lang-bar-item">
+                    <div class="lang-bar-item__label"><span>JavaScript</span><span>24% (Sample)</span></div>
+                    <div class="progress-track"><div class="progress-fill progress-fill--sage" style="width: 24%"></div></div>
+                  </div>
+                  <div class="lang-bar-item">
+                    <div class="lang-bar-item__label"><span>C / C++</span><span>11% (Sample)</span></div>
+                    <div class="progress-track"><div class="progress-fill progress-fill--muted" style="width: 11%"></div></div>
+                  </div>
+                  <div class="lang-bar-item">
+                    <div class="lang-bar-item__label"><span>Java</span><span>7% (Sample)</span></div>
+                    <div class="progress-track"><div class="progress-fill progress-fill--dim" style="width: 7%"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="subpanel">
+                <h3 class="subpanel__title">Code Intelligence Pipeline</h3>
+                <p id="analysis-stage-note" class="subpanel__note">Pipeline state for the current workspace</p>
+                <ul id="analysis-stage-list" class="stage-list" role="list">
+                  <li class="stage-item stage-item--done">
+                    <span class="stage-badge">Ready</span>
+                    <div>
+                      <strong>GitHub Repository Ingestion</strong>
+                      <p>Fetches repository metadata, file tree, and filtered source files through the GitHub REST API.</p>
+                    </div>
+                  </li>
+                  <li class="stage-item stage-item--done">
+                    <span class="stage-badge">Ready</span>
+                    <div>
+                      <strong>Tree-sitter AST &amp; Dependency Analysis</strong>
+                      <p>Extracts classes, functions, imports, and entry points across 5 supported languages.</p>
+                    </div>
+                  </li>
+                  <li id="stage-rag-item" class="stage-item stage-item--done">
+                    <span id="stage-rag-badge" class="stage-badge">Ready</span>
+                    <div>
+                      <strong>Sentence-Transformers, PostgreSQL &amp; pgvector RAG</strong>
+                      <p id="stage-rag-desc">
+                        Generates code embeddings, stores searchable vectors in PostgreSQL using pgvector,
+                        and retrieves relevant code context for AI-powered answers.
+                      </p>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="subpanel">
+                <h3 class="subpanel__title">Architecture Summary &amp; Entry Points</h3>
+                <p id="analysis-arch-overview" class="subpanel__note">
+                  Submit a public GitHub URL to generate an AST-backed architecture summary.
+                </p>
+                <div id="analysis-entry-points" class="meta-pills"></div>
+              </div>
+
+              <div class="subpanel">
+                <h3 class="subpanel__title">Extracted Symbols &amp; Dependencies</h3>
+                <p id="analysis-symbols-note" class="subpanel__note">
+                  Classes, functions, and cross-file dependency edges appear here after live analysis.
+                </p>
+                <div id="analysis-symbols-list" class="symbol-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 3: CODE EXPLORER
+             ========================================================= -->
+        <section id="section-explorer" class="view-section" aria-labelledby="explorer-heading" hidden>
+          <div class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <span id="explorer-mode-badge" class="sample-data-badge">Sample File Tree • Static Preview</span>
+                <h2 id="explorer-heading" class="panel-card__title">Code Explorer</h2>
+                <p id="explorer-desc" class="panel-card__desc">
+                  Browse sample project files below or analyze a GitHub repository to inspect live indexed source files.
+                </p>
+              </div>
+              <button type="button" id="ask-about-file-btn" class="btn btn--primary btn--sm">
+                Ask About File
+              </button>
+            </div>
+
+            <div class="explorer-layout">
+              <aside class="explorer-tree" aria-label="Repository files">
+                <div id="explorer-tree-header" class="explorer-tree__header">Files (Sample)</div>
+                <ul id="explorer-file-list" class="file-list" role="list">
+                  <!-- Populated by script.js -->
+                </ul>
+              </aside>
+
+              <div class="explorer-viewer">
+                <div class="explorer-viewer__bar">
+                  <span id="explorer-active-path" class="explorer-viewer__path">backend/app.py</span>
+                  <span id="explorer-active-lang" class="chip-sample">Python</span>
+                </div>
+                <pre id="explorer-code-content" class="code-viewer"><code></code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 4: CHAT HISTORY
+             ========================================================= -->
+        <section id="section-history" class="view-section" aria-labelledby="history-heading" hidden>
+          <div class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <span id="history-mode-badge" class="demo-mode-banner">PostgreSQL + Session History</span>
+                <h2 id="history-heading" class="panel-card__title">Chat History</h2>
+                <p id="history-desc" class="panel-card__desc">
+                  Repository conversations and chat messages persisted in PostgreSQL with session-based history.
+                </p>
+              </div>
+
+              <div class="header-actions">
+                <button type="button" id="clear-persisted-history-btn" class="btn btn--ghost btn--sm">
+                  Clear Saved History
+                </button>
+                <button type="button" class="btn btn--secondary" data-jump-section="dashboard">
+                  Return to Chat
+                </button>
+              </div>
+            </div>
+
+            <div id="history-list" class="history-list">
+              <!-- Populated by script.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 5: SETTINGS
+             ========================================================= -->
+        <section id="section-settings" class="view-section" aria-labelledby="settings-heading" hidden>
+          <div class="panel-card">
+            <div class="panel-card__header">
+              <div>
+                <span class="chip-sample">Frontend Preferences</span>
+                <h2 id="settings-heading" class="panel-card__title">Settings</h2>
+                <p class="panel-card__desc">
+                  Configure interface behavior and review the RepoNexus backend service status.
+                </p>
+              </div>
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-row__info">
+                  <strong>Compact Sidebar Mode</strong>
+                  <p>Collapse the desktop navigation sidebar to an icon-focused rail.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input id="setting-compact-sidebar" type="checkbox" />
+                  <span class="toggle-slider" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-row__info">
+                  <strong>Reduced Motion Override</strong>
+                  <p>Minimize interface animations and transitions (also honors OS <code>prefers-reduced-motion</code>).</p>
+                </div>
+                <label class="toggle-switch">
+                  <input id="setting-reduced-motion" type="checkbox" />
+                  <span class="toggle-slider" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-row__info">
+                  <strong>Backend API, PostgreSQL, Vector Search &amp; AI Stack Status</strong>
+                  <p id="setting-stack-status-text">
+                    Checking Flask, PostgreSQL, pgvector, Embeddings, and LLM availability...
+                  </p>
+                </div>
+                <span id="setting-stack-badge" class="status-badge status-badge--neutral">Checking...</span>
+              </div>
+
+              <div class="setting-row setting-row--column">
+                <div class="setting-row__info">
+                  <strong>Permanent Backend API &amp; LLM Configuration</strong>
+                  <p id="setting-env-note">
+                    Saved permanently in the local <code>.env</code> file (or configured via Render environment variables in production). Leave secret fields blank to keep existing credentials.
+                  </p>
+                </div>
+
+                <div class="setting-fields">
+                  <label class="setting-field">
+                    <span>GitHub Personal Access Token (<strong id="setting-github-token-status">Checking...</strong>)</span>
+                    <input id="setting-github-token" class="setting-input" type="password" placeholder="Leave blank to keep existing token" autocomplete="off" />
+                  </label>
+
+                  <label class="setting-field">
+                    <span>LLM Base URL (OpenAI-compatible)</span>
+                    <input id="setting-llm-base-url" class="setting-input" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/" autocomplete="off" />
+                  </label>
+
+                  <label class="setting-field">
+                    <span>LLM Model Name</span>
+                    <input id="setting-llm-model" class="setting-input" type="text" placeholder="gemini-3.5-flash" autocomplete="off" />
+                  </label>
+
+                  <label class="setting-field">
+                    <span>LLM / Gemini API Key (<strong id="setting-llm-key-status">Checking...</strong>)</span>
+                    <input id="setting-llm-api-key" class="setting-input" type="password" placeholder="Leave blank to keep existing key" autocomplete="off" />
+                  </label>
+                </div>
+
+                <div class="setting-actions">
+                  <button type="button" id="save-api-settings-btn" class="btn btn--secondary btn--sm">
+                    Save Settings
+                  </button>
+                  <span id="api-settings-feedback" class="form-feedback" role="status" aria-live="polite"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

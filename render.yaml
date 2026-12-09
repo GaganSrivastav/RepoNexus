@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: reponexus
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+    startCommand: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reponexus-db
+          property: connectionString
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: OPENAI_MODEL
+        value: gemini-3.5-flash
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: REPONEXUS_EMBEDDING_MODEL
+        value: all-MiniLM-L6-v2
+      - key: REPONEXUS_MAX_FILES
+        value: "40"
+      - key: REPONEXUS_MAX_FILE_BYTES
+        value: "153600"
+      - key: REPONEXUS_CHUNK_LINES
+        value: "60"
+      - key: REPONEXUS_CHUNK_OVERLAP
+        value: "12"
+      - key: REPONEXUS_RAG_TOP_K
+        value: "6"
+
+databases:
+  - name: reponexus-db
+    plan: free
+    region: oregon
+    databaseName: reponexus
+    user: reponexus_user
