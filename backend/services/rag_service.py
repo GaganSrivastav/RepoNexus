@@ -1,9 +1,11 @@
 
-"""AST-aware code chunking, Sentence-Transformers embeddings,
+"""AST-aware code chunking, 384-dim all-MiniLM-L6-v2 embeddings,
 PostgreSQL + pgvector storage, and LangChain RAG.
 """
 from __future__ import annotations
 
+import importlib.util
+import os
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Iterator, Protocol
@@ -28,6 +30,115 @@ class EmbeddingProvider(Protocol):
     def embed_query(self, text: str) -> list[float]:
         ...
 
+
+_ONNX_MODEL_REPOS: dict[str, tuple[str, int]] = {
+    "all-MiniLM-L6-v2": ("sentence-transformers/all-MiniLM-L6-v2", 256),
+    "sentence-transformers/all-MiniLM-L6-v2": (
+        "sentence-transformers/all-MiniLM-L6-v2",
+        256,
+    ),
+}
+
+
+class OnnxMiniLMEmbeddingProvider:
+    """Lightweight ONNX Runtime embedder matching SentenceTransformer all-MiniLM-L6-v2."""
+
+    def __init__(
+        self,
+        model_name: str = "all-MiniLM-L6-v2",
+        cache_dir: str | None = None,
+        batch_size: int = 16,
+    ) -> None:
+        if model_name not in _ONNX_MODEL_REPOS:
+            raise ValueError(
+                f"Unsupported ONNX embedding model '{model_name}'. "
+                "Only 'all-MiniLM-L6-v2' (384-dim) is supported."
+            )
+        self.model_name = model_name
+        self.repo_id, self.max_length = _ONNX_MODEL_REPOS[model_name]
+        self.cache_dir = cache_dir or os.environ.get("HF_HOME")
+        self.batch_size = max(1, batch_size)
+        self._session: Any | None = None
+        self._tokenizer: Any | None = None
+        self._input_names: set[str] = set()
+
+    def _ensure_loaded(self) -> None:
+        if self._session is not None and self._tokenizer is not None:
+            return
+
+        from huggingface_hub import hf_hub_download
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        model_path = hf_hub_download(
+            repo_id=self.repo_id,
+            filename="onnx/model.onnx",
+            cache_dir=self.cache_dir,
+        )
+        tokenizer_path = hf_hub_download(
+            repo_id=self.repo_id,
+            filename="tokenizer.json",
+            cache_dir=self.cache_dir,
+        )
+
+        tokenizer = Tokenizer.from_file(tokenizer_path)
+        tokenizer.enable_truncation(max_length=self.max_length)
+        tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
+
+        sess_options = ort.SessionOptions()
+        sess_options.graph_optimization_level = (
+            ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        )
+        session = ort.InferenceSession(
+            model_path,
+            sess_options=sess_options,
+            providers=["CPUExecutionProvider"],
+        )
+
+        self._tokenizer = tokenizer
+        self._session = session
+        self._input_names = {inp.name for inp in session.get_inputs()}
+
+    def _encode_batch(self, texts: list[str]) -> list[list[float]]:
+        import numpy as np
+
+        self._ensure_loaded()
+        assert self._tokenizer is not None and self._session is not None
+
+        encoded = self._tokenizer.encode_batch(texts)
+        input_ids = np.array([item.ids for item in encoded], dtype=np.int64)
+        attention_mask = np.array(
+            [item.attention_mask for item in encoded], dtype=np.int64
+        )
+
+        feeds: dict[str, Any] = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+        }
+        if "token_type_ids" in self._input_names:
+            feeds["token_type_ids"] = np.zeros_like(input_ids, dtype=np.int64)
+
+        token_embeddings = self._session.run(None, feeds)[0]
+        mask_expanded = np.expand_dims(attention_mask, axis=-1).astype(np.float32)
+        summed = np.sum(token_embeddings * mask_expanded, axis=1)
+        counts = np.clip(np.sum(mask_expanded, axis=1), a_min=1e-9, a_max=None)
+        pooled = summed / counts
+
+        norms = np.linalg.norm(pooled, axis=1, keepdims=True)
+        normalized = pooled / np.clip(norms, a_min=1e-12, a_max=None)
+        return normalized.astype(np.float32).tolist()
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+
+        vectors: list[list[float]] = []
+        for idx in range(0, len(texts), self.batch_size):
+            vectors.extend(self._encode_batch(texts[idx : idx + self.batch_size]))
+        return vectors
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._encode_batch([text])[0]
 
 
 class SentenceTransformerEmbeddingProvider:
@@ -69,6 +180,21 @@ class SentenceTransformerEmbeddingProvider:
         )[0]
 
         return vector.tolist()
+
+
+def _create_default_embedding_provider(
+    model_name: str, is_serverless: bool
+) -> EmbeddingProvider:
+    """Select ONNX Runtime in serverless/slim environments, SentenceTransformer locally."""
+    backend = os.environ.get("REPONEXUS_EMBEDDING_BACKEND", "").strip().lower()
+    if backend == "onnx":
+        return OnnxMiniLMEmbeddingProvider(model_name)
+    if backend in ("sentence_transformers", "sentence-transformers", "torch"):
+        return SentenceTransformerEmbeddingProvider(model_name)
+
+    if is_serverless or importlib.util.find_spec("sentence_transformers") is None:
+        return OnnxMiniLMEmbeddingProvider(model_name)
+    return SentenceTransformerEmbeddingProvider(model_name)
 
 
 @dataclass(frozen=True)
@@ -243,8 +369,9 @@ class RAGService:
 
         self._embedder: EmbeddingProvider = (
             embedding_provider
-            or SentenceTransformerEmbeddingProvider(
-                self.config.embedding_model_name
+            or _create_default_embedding_provider(
+                self.config.embedding_model_name,
+                self.config.is_serverless,
             )
         )
 

@@ -1,3 +1,6 @@
+# Slim Vercel deployment dependencies (< 500 MB serverless bundle limit).
+# Full PyTorch / Sentence-Transformers / pytest / gunicorn local stack is preserved in requirements-local.txt.
+
 blinker==1.9.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
@@ -5,14 +8,12 @@ click==8.5.1
 
 Flask==3.1.3
 flask-cors==6.0.5
-gunicorn==23.0.0
 
 idna==3.21
 itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4
 
-pytest==9.2.0
 requests==2.34.2
 
 tree-sitter==0.27.0
@@ -29,8 +30,11 @@ Werkzeug==3.1.9
 psycopg[binary]==3.3.9
 pgvector==0.5.1
 
-# Embeddings
-sentence-transformers==6.3.0
+# Lightweight 384-dim all-MiniLM-L6-v2 Embeddings (ONNX Runtime CPU, no CUDA/PyTorch)
+onnxruntime==1.32.0
+tokenizers==0.23.3
+numpy==2.5.5
+huggingface-hub==2.6.0
 
 # LangChain + OpenAI-compatible Gemini integration
 langchain-core==1.9.2

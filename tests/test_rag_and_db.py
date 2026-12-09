@@ -9,7 +9,13 @@ from dataclasses import replace
 
 from backend.config import load_config
 from backend.services.database_service import DatabaseService
-from backend.services.rag_service import CodeChunker, RAGService
+from backend.services.rag_service import (
+    CodeChunker,
+    OnnxMiniLMEmbeddingProvider,
+    RAGService,
+    SentenceTransformerEmbeddingProvider,
+    _create_default_embedding_provider,
+)
 
 
 class DeterministicTestEmbedder:
@@ -301,3 +307,46 @@ def test_rag_llm_success_and_timeout_handling(monkeypatch):
                 f"DELETE FROM {rag.TABLE_NAME} WHERE repo_slug = %s",
                 (repo_slug,),
             )
+
+
+def test_embedding_provider_selection_and_model_validation(monkeypatch):
+    import pytest
+
+    monkeypatch.delenv("REPONEXUS_EMBEDDING_BACKEND", raising=False)
+    serverless_provider = _create_default_embedding_provider(
+        "all-MiniLM-L6-v2", is_serverless=True
+    )
+    assert isinstance(serverless_provider, OnnxMiniLMEmbeddingProvider)
+
+    monkeypatch.setenv("REPONEXUS_EMBEDDING_BACKEND", "onnx")
+    forced_onnx = _create_default_embedding_provider(
+        "all-MiniLM-L6-v2", is_serverless=False
+    )
+    assert isinstance(forced_onnx, OnnxMiniLMEmbeddingProvider)
+
+    with pytest.raises(ValueError, match="Unsupported ONNX embedding model"):
+        OnnxMiniLMEmbeddingProvider("some-other-model")
+
+
+def test_onnx_minilm_matches_sentence_transformer_parity():
+    samples = [
+        "def analyze_repository(repo_url): return parse_ast(repo_url)",
+        "Where is database authentication configured?",
+    ]
+    onnx_embedder = OnnxMiniLMEmbeddingProvider("all-MiniLM-L6-v2")
+    st_embedder = SentenceTransformerEmbeddingProvider("all-MiniLM-L6-v2")
+
+    onnx_vecs = onnx_embedder.embed_documents(samples)
+    onnx_query = onnx_embedder.embed_query(samples[1])
+    st_vecs = st_embedder.embed_documents(samples)
+
+    assert len(onnx_vecs) == len(samples)
+    assert len(onnx_query) == 384
+
+    for o_vec, s_vec in zip(onnx_vecs, st_vecs):
+        assert len(o_vec) == 384
+        o_norm = math.sqrt(sum(v * v for v in o_vec))
+        cosine = sum(a * b for a, b in zip(o_vec, s_vec))
+        assert abs(o_norm - 1.0) < 1e-4
+        assert cosine >= 0.999
+

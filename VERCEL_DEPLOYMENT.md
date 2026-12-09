@@ -10,7 +10,10 @@ This branch (`vercel-deploy`) prepares RepoNexus for **Vercel Hobby** (`₹0/mon
 - `vercel.json`:
   - Rewrites all paths (`/(.*)`) to `/api/index.py`.
   - Sets `maxDuration: 300` (Vercel Hobby Fluid Compute max).
-  - Excludes non-runtime directories (`tests/**`, `docs/**`, `deploy/**`, `data/**`, `venv/**`, `*.md`, `render.yaml`) from the bundle.
+  - Excludes non-runtime directories and local-only manifests (`tests/**`, `docs/**`, `deploy/**`, `data/**`, `venv/**`, `*.md`, `*.zip`, `render.yaml`, `requirements-local.txt`, `requirements-vercel.txt`) from the runtime bundle.
+- `requirements.txt` & `requirements-vercel.txt`: Slim Vercel manifest (`onnxruntime`, `tokenizers`, `numpy`, `huggingface-hub` instead of CUDA `torch` + `sentence-transformers`), keeping total zipped Linux wheels at `~54 MB` (`~160–185 MB` uncompressed, safely under Vercel's `500 MB` limit).
+- `requirements-local.txt`: Preserves the full local stack (`torch`, `sentence-transformers`, `gunicorn`, `pytest`).
+- `backend/services/rag_service.py`: Adds `OnnxMiniLMEmbeddingProvider` (`sentence-transformers/all-MiniLM-L6-v2` `onnx/model.onnx` + `tokenizer.json`, mean pooling + L2 normalization), producing `384`-dimensional vectors matching local PyTorch `all-MiniLM-L6-v2`. Used automatically when `VERCEL=1` or `sentence_transformers` is absent (or when `REPONEXUS_EMBEDDING_BACKEND=onnx`).
 - `backend/config.py`: Detects `VERCEL` environment, sets `is_production = True` (locking `.env` writes with `403`), and routes `HF_HOME`, `SENTENCE_TRANSFORMERS_HOME`, `TORCH_HOME`, and `REPONEXUS_DATA_DIR` to `/tmp/reponexus_cache`.
 - `backend/services/database_service.py` & `rag_service.py`: Configured `connect_timeout=10`, `prepare_threshold=None` (compatible with Neon `-pooler` PgBouncer connections), and lazy serverless schema initialization so cold imports do not fail at build time.
 
@@ -65,7 +68,6 @@ Configure these in **Vercel Project → Settings → Environment Variables**:
 
 | Variable | Value |
 |---|---|
-| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` *(required for `torch` + `sentence-transformers` > 500 MB)* |
 | `DATABASE_URL` | Neon pooled PostgreSQL URI (`sslmode=require`) |
 | `OPENAI_API_KEY` | Your Gemini API key |
 | `OPENAI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
@@ -76,7 +78,8 @@ Configure these in **Vercel Project → Settings → Environment Variables**:
 
 ---
 
-## 5. Known Vercel Hobby Risks to Watch During Stage 5
+## 5. Runtime Behavior Notes
 
-- **Bundle Size**: `torch` + `sentence-transformers` + `transformers` + `scipy` + `sklearn` exceed Vercel's standard `500 MB` limit. Deployment relies on `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` (Fluid Compute Large Functions beta). If Vercel rejects the bundle size on build, we can evaluate the HuggingFace Inference API for `all-MiniLM-L6-v2` (same 384-dim vectors) or OCI Always Free (`deploy/oci/`).
-- **Cold-Start Model Download**: On each cold serverless container, `all-MiniLM-L6-v2` (`~97 MB`) downloads into `/tmp/reponexus_cache`, adding cold-start latency on the first `/api/analyze` or `/api/chat` call.
+- **Bundle Size**: Replacing `torch` (`~4.8 GB` Linux CUDA wheels) + `sentence-transformers` with `onnxruntime` + `tokenizers` + `numpy` + `huggingface-hub` keeps the Vercel function bundle well below Vercel Hobby's `500 MB` limit without needing `VERCEL_SUPPORT_LARGE_FUNCTIONS`.
+- **Cold-Start Model Download**: On each cold serverless container, `onnx/model.onnx` (`~90.4 MB`) and `tokenizer.json` download lazily from HuggingFace (public, no HF token required) into `/tmp/reponexus_cache/huggingface` on the first `/api/analyze` or `/api/chat` call.
+- **Local Development**: Keep using your existing local `venv` (with `requirements-local.txt`). To test the Vercel ONNX path locally, set `REPONEXUS_EMBEDDING_BACKEND=onnx`.
