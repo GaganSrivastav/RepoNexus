@@ -43,10 +43,14 @@ def create_app(
     CORS(flask_app, resources={r"/*": {"origins": cors_origins}})
 
     # Initialize PostgreSQL database service.
-    db = database_service or DatabaseService(cfg.database_url)
+    db = database_service or DatabaseService(
+        cfg.database_url,
+        connect_timeout=cfg.db_connect_timeout,
+        lazy_init=cfg.is_serverless,
+    )
 
     # Initialize RAG service.
-    rag = rag_service or RAGService(config=cfg)
+    rag = rag_service or RAGService(config=cfg, lazy_init=cfg.is_serverless)
 
     # Initialize ingestion service.
     if ingestion_service is None:

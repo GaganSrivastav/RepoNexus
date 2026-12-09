@@ -235,9 +235,11 @@ class RAGService:
         self,
         config: AppConfig | None = None,
         embedding_provider: EmbeddingProvider | None = None,
+        lazy_init: bool = False,
     ) -> None:
 
         self.config = config or load_config()
+        self._vector_schema_initialized = False
 
         self._embedder: EmbeddingProvider = (
             embedding_provider
@@ -251,27 +253,44 @@ class RAGService:
             overlap_lines=self.config.chunk_overlap_lines,
         )
 
-        self._init_vector_schema()
+        if not lazy_init:
+            self._init_vector_schema()
 
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection]:
         """Create a PostgreSQL connection with pgvector registered and transaction handling."""
+        if not self._vector_schema_initialized:
+            self._init_vector_schema()
+
         with psycopg.connect(
             self.config.database_url,
             row_factory=dict_row,
+            connect_timeout=self.config.db_connect_timeout,
+            prepare_threshold=None,
         ) as conn:
             register_vector(conn)
             yield conn
 
     def _init_vector_schema(self) -> None:
         """Ensure pgvector extension exists and create code chunk table and indexes."""
+        if self._vector_schema_initialized:
+            return
+
         with psycopg.connect(
             self.config.database_url,
             row_factory=dict_row,
+            connect_timeout=self.config.db_connect_timeout,
+            prepare_threshold=None,
         ) as conn:
             conn.execute("CREATE EXTENSION IF NOT EXISTS vector;")
 
-        with self._connect() as conn:
+        with psycopg.connect(
+            self.config.database_url,
+            row_factory=dict_row,
+            connect_timeout=self.config.db_connect_timeout,
+            prepare_threshold=None,
+        ) as conn:
+            register_vector(conn)
             conn.execute(
                 f"""
                 CREATE TABLE IF NOT EXISTS {self.TABLE_NAME} (
@@ -303,6 +322,7 @@ class RAGService:
                 USING hnsw (embedding vector_cosine_ops);
                 """
             )
+        self._vector_schema_initialized = True
 
     def index_repository(
         self,

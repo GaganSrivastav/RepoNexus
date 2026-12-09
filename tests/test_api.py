@@ -412,3 +412,27 @@ def test_in_memory_rate_limiter_enforces_limits():
     allowed, retry_after = limiter.allow("test:127.0.0.1", max_requests=2, window_seconds=60)
     assert allowed is False
     assert retry_after >= 1
+
+
+def test_vercel_entrypoint_config_and_lazy_init(monkeypatch):
+    import json
+    from pathlib import Path
+    import api.index as vercel_entry
+
+    assert vercel_entry.app is not None
+
+    vercel_cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+    assert vercel_cfg["rewrites"][0]["destination"] == "/api/index.py"
+    assert "api/index.py" in vercel_cfg["functions"]
+
+    monkeypatch.setenv("VERCEL", "1")
+    cfg = load_config()
+    assert cfg.is_production is True
+    assert cfg.is_serverless is True
+    assert str(cfg.data_dir).replace("\\", "/").startswith("/tmp/")
+
+    # Lazy init does not connect at instantiation time even with an unreachable port
+    lazy_db = DatabaseService("postgresql://postgres:bad@127.0.0.1:59999/none", lazy_init=True)
+    assert lazy_db._schema_initialized is False
+    lazy_rag = RAGService(config=replace(cfg, database_url="postgresql://postgres:bad@127.0.0.1:59999/none"), embedding_provider=DeterministicTestEmbedder(), lazy_init=True)
+    assert lazy_rag._vector_schema_initialized is False

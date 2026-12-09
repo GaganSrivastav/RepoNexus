@@ -20,22 +20,39 @@ def _utc_now_iso() -> str:
 class DatabaseService:
     """Manages PostgreSQL storage for repositories and chat history."""
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(
+        self,
+        database_url: str,
+        connect_timeout: int = 10,
+        lazy_init: bool = False,
+    ) -> None:
         self.database_url = database_url
-        self._init_schema()
+        self.connect_timeout = connect_timeout
+        self._schema_initialized = False
+        if not lazy_init:
+            self._init_schema()
+
+    def _raw_connect(self) -> psycopg.Connection:
+        return psycopg.connect(
+            self.database_url,
+            row_factory=dict_row,
+            connect_timeout=self.connect_timeout,
+            prepare_threshold=None,
+        )
 
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection]:
-        with psycopg.connect(
-            self.database_url,
-            row_factory=dict_row,
-        ) as conn:
+        if not self._schema_initialized:
+            self._init_schema()
+        with self._raw_connect() as conn:
             yield conn
 
     def _init_schema(self) -> None:
         """Create required tables and indexes if they do not exist."""
+        if self._schema_initialized:
+            return
 
-        with self._connect() as conn:
+        with self._raw_connect() as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS repositories (
@@ -74,6 +91,7 @@ class DatabaseService:
                     ON chat_messages(session_id, id ASC);
                 """
             )
+        self._schema_initialized = True
 
     def save_repository_analysis(
         self,

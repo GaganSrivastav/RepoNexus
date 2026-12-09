@@ -13,8 +13,21 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-def _configure_local_e_drive_caches() -> None:
-    """Keep local Windows ML caches and temp files on E: when available."""
+def _configure_runtime_caches() -> None:
+    """Route ML caches and temp files to /tmp on Vercel or E: on local Windows."""
+    if os.environ.get("VERCEL"):
+        tmp_root = Path("/tmp/reponexus_cache")
+        for sub in ("huggingface", "torch", "data"):
+            (tmp_root / sub).mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("HF_HOME", str(tmp_root / "huggingface"))
+        os.environ.setdefault(
+            "SENTENCE_TRANSFORMERS_HOME", str(tmp_root / "huggingface")
+        )
+        os.environ.setdefault("TORCH_HOME", str(tmp_root / "torch"))
+        os.environ.setdefault("TMPDIR", "/tmp")
+        os.environ.setdefault("REPONEXUS_DATA_DIR", str(tmp_root / "data"))
+        return
+
     if os.name != "nt":
         return
     if os.environ.get("RENDER") or os.environ.get("FLASK_ENV", "").lower() == "production":
@@ -34,7 +47,7 @@ def _configure_local_e_drive_caches() -> None:
         os.environ["TMP"] = str(cache_root / "tmp")
 
 
-_configure_local_e_drive_caches()
+_configure_runtime_caches()
 
 
 def _normalize_database_url(raw_url: str) -> str:
@@ -51,6 +64,8 @@ class AppConfig:
     data_dir: Path
     database_url: str
     is_production: bool
+    is_serverless: bool
+    db_connect_timeout: int
 
     embedding_model_name: str
 
@@ -70,12 +85,16 @@ class AppConfig:
 
 def load_config() -> AppConfig:
     """Build AppConfig from environment variables."""
-    data_dir = Path(
-        os.environ.get("REPONEXUS_DATA_DIR", str(PROJECT_ROOT / "data"))
+    is_serverless = bool(os.environ.get("VERCEL"))
+
+    default_data_dir = (
+        "/tmp/reponexus_cache/data" if is_serverless else str(PROJECT_ROOT / "data")
     )
+    data_dir = Path(os.environ.get("REPONEXUS_DATA_DIR", default_data_dir))
 
     is_production = bool(
-        os.environ.get("RENDER")
+        is_serverless
+        or os.environ.get("RENDER")
         or os.environ.get("FLASK_ENV", "").lower() == "production"
     )
 
@@ -88,6 +107,8 @@ def load_config() -> AppConfig:
         data_dir=data_dir,
         database_url=_normalize_database_url(raw_db_url),
         is_production=is_production,
+        is_serverless=is_serverless,
+        db_connect_timeout=int(os.environ.get("REPONEXUS_DB_TIMEOUT", "10")),
         embedding_model_name=os.environ.get(
             "REPONEXUS_EMBEDDING_MODEL",
             "all-MiniLM-L6-v2",
