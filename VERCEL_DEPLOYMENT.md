@@ -8,7 +8,7 @@ This branch (`vercel-deploy`) prepares RepoNexus for **Vercel Hobby** (`₹0/mon
 
 - `api/index.py`: WSGI entrypoint exporting `backend.app.app`.
 - `vercel.json`:
-  - Rewrites all paths (`/(.*)`) to `/api/index.py`.
+  - Explicitly sets `"framework": "flask"` so `@vercel/python` routes all paths cleanly to `api/index.py` with their original `request.path` (without a catch-all `rewrites` rule overwriting paths to `/api/index.py`).
   - Sets `maxDuration: 300` (Vercel Hobby Fluid Compute max).
   - Excludes non-runtime directories and local-only manifests (`tests/**`, `docs/**`, `deploy/**`, `data/**`, `venv/**`, `*.md`, `*.zip`, `render.yaml`, `requirements-local.txt`, `requirements-vercel.txt`) from the runtime bundle.
 - `requirements.txt` & `requirements-vercel.txt`: Slim Vercel manifest (`onnxruntime`, `tokenizers`, `numpy`, `huggingface-hub` instead of CUDA `torch` + `sentence-transformers`), keeping total zipped Linux wheels at `~54 MB` (`~160–185 MB` uncompressed, safely under Vercel's `500 MB` limit).

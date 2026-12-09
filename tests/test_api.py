@@ -422,7 +422,8 @@ def test_vercel_entrypoint_config_and_lazy_init(monkeypatch):
     assert vercel_entry.app is not None
 
     vercel_cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-    assert vercel_cfg["rewrites"][0]["destination"] == "/api/index.py"
+    assert vercel_cfg.get("framework") == "flask"
+    assert "rewrites" not in vercel_cfg
     assert "api/index.py" in vercel_cfg["functions"]
 
     monkeypatch.setenv("VERCEL", "1")
