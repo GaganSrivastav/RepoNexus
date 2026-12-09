@@ -1,0 +1,19 @@
+[Unit]
+Description=RepoNexus Gunicorn Application Server
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/reponexus
+EnvironmentFile=/opt/reponexus/.env
+ExecStart=/opt/reponexus/venv/bin/gunicorn backend.app:app --bind 127.0.0.1:5000 --workers 1 --threads 4 --timeout 180
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

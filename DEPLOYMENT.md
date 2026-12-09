@@ -1,62 +1,66 @@
-# RepoNexus Deployment Guide (Render)
+# RepoNexus Deployment Guide (OCI Always Free & Render)
 
-RepoNexus is configured to deploy as a **single Render Web Service** (serving both the Flask API and static `frontend/` assets via Gunicorn) backed by a **Render Managed PostgreSQL** database with `pgvector`.
+## Option 1: Oracle Cloud Infrastructure (OCI) Always Free (`₹0/month`) — Recommended
 
-## 1. Architecture on Render
+An OCI Always Free `VM.Standard.A1.Flex` (Ampere ARM64) instance comfortably runs the complete RepoNexus stack (Flask + Gunicorn + Nginx + PostgreSQL + `pgvector` + PyTorch + `all-MiniLM-L6-v2` + Gemini RAG) on a single VM with zero monthly cost.
 
-- **Web Service (`reponexus`)**:
-  - Runtime: Python (`3.12.8` via `render.yaml`)
-  - Server: `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180`
-  - Health Check: `GET /health` -> returns `200 {"status": "healthy"}`
-  - Frontend: Served directly by Flask at `/` (content-negotiated for browsers), `/index.html`, `/style.css`, and `/script.js` — no separate Live Server needed.
-- **Database (`reponexus-db`)**:
-  - Render Managed PostgreSQL (`pgvector` is supported natively on Render PostgreSQL 13+ including the Free tier).
-  - Connected automatically via the `DATABASE_URL` environment variable.
-  - On startup, `RAGService._init_vector_schema()` automatically runs `CREATE EXTENSION IF NOT EXISTS vector;` and creates `reponexus_code_chunks` (`VECTOR(384)`) + HNSW index, while `DatabaseService._init_schema()` creates `repositories`, `chat_sessions`, and `chat_messages`.
+### 1. Always Free Resource Checklist (Verify in OCI Console)
 
-## 2. Memory & Render Plan Sizing (Important)
+Before clicking **Create**, verify every item shows the **Always Free-eligible** badge:
+- **Compute Shape**: `VM.Standard.A1.Flex` (Ampere ARM64)
+  - **OCPUs**: `2` (or `1`) — Always Free quota is up to 2 OCPUs / 12 GB RAM total
+  - **Memory**: `12 GB` (or `6 GB`) — easily holds the ~625 MB `all-MiniLM-L6-v2` + PyTorch footprint
+- **Image**: `Canonical Ubuntu 24.04` (`aarch64` / ARM64)
+- **Boot Volume**: `50 GB` (within the 200 GB Always Free block storage pool)
+- **Networking**: 1 VCN + public subnet + ephemeral public IPv4 (Always Free; allow ingress TCP `22`, `80`, `443` in the VCN Security List; keep `5432` closed)
 
-Empirical local measurement of the current stack (`requirements.txt`):
-- Flask + `psycopg` + `LangChain` + `Tree-sitter` at boot: **~126.5 MB RAM**
-- After lazy-loading PyTorch + `sentence-transformers` (`all-MiniLM-L6-v2`): **~625.4 MB RAM**
+### 2. Provision & Bootstrap the VM
 
-Because Render's **Free** and **Starter (\$7/mo)** Web Service plans have a **512 MB RAM** limit, loading PyTorch + `all-MiniLM-L6-v2` inside the web container can hit an out-of-memory (`OOM`) restart on 512 MB instances.
+1. Create the VM in OCI Console, download the generated SSH private key (`ssh-key-*.key`), and note the VM's **Public IPv4 Address**.
+2. In OCI Console → **Virtual Cloud Networks** → your subnet's **Security List**, add **Ingress Rules** for `0.0.0.0/0` TCP ports `80` and `443` (port `22` is enabled by default).
+3. SSH into the VM and run `deploy/oci/setup_vm.sh`:
+   ```bash
+   ssh -i /path/to/ssh-key.key ubuntu@<VM_PUBLIC_IP>
+   curl -fsSL https://raw.githubusercontent.com/<YOUR_USER>/<YOUR_REPO>/main/deploy/oci/setup_vm.sh -o setup_vm.sh
+   REPO_URL="https://github.com/<YOUR_USER>/<YOUR_REPO>.git" bash setup_vm.sh
+   ```
+4. Edit `/opt/reponexus/.env` on the VM to set your real `OPENAI_API_KEY` (and optional `GITHUB_TOKEN`), then restart Gunicorn:
+   ```bash
+   sudo nano /opt/reponexus/.env
+   sudo systemctl restart reponexus
+   ```
+5. *(Optional free HTTPS)* Point a free `<VM_PUBLIC_IP>.sslip.io` hostname (or your own domain) in `/etc/nginx/sites-available/reponexus` (`server_name <VM_PUBLIC_IP>.sslip.io;`) and run `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx`.
 
-**Workable options:**
-1. **Keep PyTorch + `all-MiniLM-L6-v2` unchanged**: Use Render **Standard (2 GB RAM, \$25/mo)** for the Web Service (PostgreSQL can use Free or Basic-256MB).
-2. **Least-expensive alternative to fit Render Free (512 MB RAM)**: Replace local PyTorch inference in production with either:
-   - External 384-dimensional embeddings via API (e.g., Gemini `gemini-embedding-001` with `output_dimensionality=384` or HuggingFace Inference API for `all-MiniLM-L6-v2`), keeping the exact same PostgreSQL `VECTOR(384)` schema, **or**
-   - ONNX-quantized `all-MiniLM-L6-v2` via `onnxruntime` (~150–200 MB RAM) without `torch`.
+### 3. Migrate Existing Local PostgreSQL Data (Optional)
 
-*(Note: `render.yaml` currently defaults to `plan: free` so you are never billed unexpectedly; switch the Web Service `plan` to `standard` before production traffic if keeping PyTorch, or switch to API/ONNX embeddings to stay on `free`.)*
+A verified local backup exists at `E:\RepoNexusCache\backups\reponexus_local_backup.sql`.
+To copy and restore it onto the OCI VM without touching your local database:
 
-## 3. Deployment Steps via Render Blueprint
+```powershell
+scp -i C:\path\to\ssh-key.key E:\RepoNexusCache\backups\reponexus_local_backup.sql ubuntu@<VM_PUBLIC_IP>:/tmp/
+```
+Then on the OCI VM:
+```bash
+sudo -u postgres psql -d reponexus -f /tmp/reponexus_local_backup.sql
+rm -f /tmp/reponexus_local_backup.sql
+sudo -u postgres psql -d reponexus -c "SELECT repo_slug, COUNT(*) FROM reponexus_code_chunks GROUP BY repo_slug;"
+```
 
-1. **Push your repository to GitHub**, ensuring `.env` is NOT committed (`.gitignore` excludes `.env`).
-2. Log in to the [Render Dashboard](https://dashboard.render.com/).
-3. Click **New +** -> **Blueprint**.
-4. Select your GitHub repository containing `render.yaml`.
-5. Render will detect `reponexus` (Web Service) and `reponexus-db` (PostgreSQL).
-6. Enter the prompted secret environment variables:
-   - `OPENAI_API_KEY`: Your Google Gemini API key (used with `https://generativelanguage.googleapis.com/v1beta/openai/`).
-   - `GITHUB_TOKEN`: Optional GitHub Personal Access Token to raise API rate limits.
-7. Click **Apply** to deploy.
+### 4. Operations & Maintenance Commands (OCI VM)
 
-## 4. Production Environment Variables
+- **Restart application**: `sudo systemctl restart reponexus`
+- **Restart PostgreSQL**: `sudo systemctl restart postgresql`
+- **Inspect application logs**: `sudo journalctl -u reponexus -n 100 --no-pager`
+- **Inspect Nginx logs**: `sudo tail -n 100 /var/log/nginx/error.log`
+- **Create manual DB backup**: `sudo /usr/local/bin/reponexus-backup-db` (stored in `/var/backups/reponexus/`)
+- **Restore DB backup**: `gunzip -c /var/backups/reponexus/reponexus_YYYYMMDD_HHMMSS.sql.gz | sudo -u postgres psql -d reponexus`
+- **Update after `git push`**:
+  ```bash
+  cd /opt/reponexus && git pull --ff-only && ./venv/bin/pip install -r requirements.txt && sudo systemctl restart reponexus
+  ```
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Render PostgreSQL internal connection string (auto-injected by `render.yaml`) |
-| `OPENAI_API_KEY` | Gemini API key (or compatible OpenAI API key) |
-| `OPENAI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
-| `OPENAI_MODEL` | `gemini-3.5-flash` |
-| `GITHUB_TOKEN` | Optional GitHub PAT for higher GitHub REST API rate limits |
-| `FLASK_ENV` | `production` (disables debug mode and disables browser `.env` writes) |
-| `FLASK_DEBUG` | `0` |
-| `PORT` | Automatically assigned by Render |
+---
 
-## 5. Security & Free-Tier Notes
+## Option 2: Render Blueprint Reference (`render.yaml`)
 
-- **Settings endpoint protection**: `POST /api/config/settings` is disabled automatically when `RENDER` or `FLASK_ENV=production` is set. Strangers cannot modify server credentials from the deployed frontend.
-- **Ephemeral filesystem**: Render containers reset local files on restart; all persistent repository analyses, vector embeddings, and chat history live in Render PostgreSQL.
-- **Free database expiration**: Render Free PostgreSQL databases expire 30 days after creation unless upgraded.
+`render.yaml` is also preserved in the repository, though note our empirical RAM measurement (`~625.4 MB` once `all-MiniLM-L6-v2` + PyTorch loads) exceeds Render's 512 MB Free Web Service limit and would require Render Standard (`2 GB` RAM, `$25/mo`) unless embeddings are moved to an external API or ONNX. OCI Always Free (`12 GB` RAM) runs the full stack at **₹0/month**.
